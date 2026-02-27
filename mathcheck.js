@@ -1,5 +1,3 @@
-/* global math */
-
 const stepsEl = document.getElementById('steps');
 const errorEl = document.getElementById('error');
 const checkBtn = document.getElementById('check');
@@ -128,7 +126,7 @@ function selectProblem(index) {
     // Restore history from saved steps
     problem.history.length = 0;
     problem.savedSteps.forEach((s, i) => {
-      const { row, input, result } = createStepRow(i, s.value, s.disabled);
+      const { row, result } = createStepRow(i, s.value, s.disabled);
       result.textContent = s.resultText;
       if (s.resultColor) result.style.color = s.resultColor;
       stepsEl.appendChild(row);
@@ -282,7 +280,7 @@ function checkAllDone() {
 
 function addNewStep(prevExpr) {
   // Re-emit with only necessary parentheses
-  try { prevExpr = math.parse(prevExpr).toString({parenthesis: 'auto'}); } catch (e) {}
+  try { prevExpr = math.parse(prevExpr).toString({parenthesis: 'auto'}); } catch (_) { /* parse failed, use original */ }
   const history = currentHistory();
   const index = history.length;
   const { row, input } = createStepRow(index, prevExpr, false);
