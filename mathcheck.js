@@ -5,6 +5,7 @@ const problemListEl = document.getElementById('problem-list');
 const customInputEl = document.getElementById('custom-expr');
 const addCustomBtn = document.getElementById('add-custom');
 const overlayEl = document.getElementById('overlay');
+const problemSetSize = 12;
 
 // Generate multiplication problems with progressively larger answers.
 // Problem i (0-indexed) targets a product in [minAnswer, maxAnswer] where
@@ -12,7 +13,7 @@ const overlayEl = document.getElementById('overlay');
 function generateProblems(count) {
   const problems = [];
   for (let i = 0; i < count; i++) {
-    const maxAnswer = 100 + Math.round(1100 * i / (count - 1));
+    const maxAnswer = 100 + Math.round(1100 * i / count);
     const minAnswer = Math.round(maxAnswer * 0.5);
     const [a, b] = generateFactors(minAnswer, maxAnswer);
     problems.push({ expr: a + ' * ' + b, done: false, history: [] });
@@ -77,7 +78,7 @@ if (saved) {
   }));
   currentIndex = saved.currentIndex;
 } else {
-  problems = generateProblems(12);
+  problems = generateProblems(problemSetSize);
   currentIndex = -1;
 }
 
@@ -305,10 +306,10 @@ function addNewStep(prevExpr) {
 }
 
 function startFresh() {
-  // Keep custom problems, regenerate the 12 standard ones
+  // Keep custom problems, regenerate the {problemSetSize} standard ones
   const customProblems = problems.filter(p => p.custom);
   problems.length = 0;
-  generateProblems(12).forEach(p => problems.push(p));
+  generateProblems(problemSetSize).forEach(p => problems.push(p));
   customProblems.forEach(p => {
     p.done = false;
     p.history = [];
