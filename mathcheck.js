@@ -324,6 +324,23 @@ function startFresh() {
   selectProblem(0);
 }
 
+function resetProgress() {
+  if (currentIndex < 0) return;
+  const problem = problems[currentIndex];
+  problem.done = false;
+  problem.history = [];
+  problem.savedSteps = null;
+  overlayEl.classList.remove('visible');
+  stepsEl.innerHTML = '';
+  errorEl.textContent = '';
+  // Re-load the problem fresh
+  const { row } = createStepRow(0, problem.expr, false);
+  stepsEl.appendChild(row);
+  check();
+  saveToStorage();
+  renderProblemList();
+}
+
 function addCustomProblem() {
   const expr = customInputEl.value.trim();
   if (!expr) return;
@@ -380,6 +397,10 @@ document.getElementById('new-problems').addEventListener('click', startFresh);
 document.getElementById('reset-link').addEventListener('click', (e) => {
   e.preventDefault();
   startFresh();
+});
+document.getElementById('reset-progress').addEventListener('click', (e) => {
+  e.preventDefault();
+  resetProgress();
 });
 addCustomBtn.addEventListener('click', addCustomProblem);
 customInputEl.addEventListener('keydown', (e) => {

@@ -26,6 +26,8 @@
       padding: 1.5rem 0;
       overflow-y: auto;
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
     }
 
     #sidebar h2 {
@@ -33,6 +35,18 @@
       color: #666;
       padding: 0 1rem;
       margin-bottom: 0.75rem;
+    }
+
+    #reset-progress {
+      font-size: 0.75rem;
+      color: #ddd;
+      text-decoration: none;
+      margin-top: auto;
+      text-align: right;
+    }
+
+    #reset-progress:hover {
+      color: #999;
     }
 
     .problem-item {
@@ -114,11 +128,12 @@
     }
 
     #reset-link {
-      display: block;
-      padding: 0.5rem 1rem;
       font-size: 0.75rem;
       color: #ddd;
       text-decoration: none;
+      margin-top: auto;
+      padding: 0.5rem 1rem;
+      text-align: right;
     }
 
     #reset-link:hover {
@@ -130,6 +145,8 @@
       padding: 2rem;
       overflow-y: auto;
       max-width: 600px;
+      display: flex;
+      flex-direction: column;
     }
 
     h1 {
@@ -296,6 +313,7 @@
       <button id="check">Check</button>
       <button id="undo">Undo</button>
     </div>
+    <a href="#" id="reset-progress">reset problem</a>
   </div>
   <div id="overlay">
     <div class="overlay-content">
