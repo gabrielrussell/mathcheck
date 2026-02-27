@@ -2,15 +2,17 @@ const stepsEl = document.getElementById('steps');
 const errorEl = document.getElementById('error');
 const checkBtn = document.getElementById('check');
 const problemListEl = document.getElementById('problem-list');
+const customInputEl = document.getElementById('custom-expr');
+const addCustomBtn = document.getElementById('add-custom');
 const overlayEl = document.getElementById('overlay');
 
 // Generate multiplication problems with progressively larger answers.
 // Problem i (0-indexed) targets a product in [minAnswer, maxAnswer] where
-// maxAnswer scales linearly from 200 to 2400, and minAnswer is half that.
+// maxAnswer scales linearly from 100 to 1200, and minAnswer is half that.
 function generateProblems(count) {
   const problems = [];
   for (let i = 0; i < count; i++) {
-    const maxAnswer = 200 + Math.round(2200 * i / (count - 1));
+    const maxAnswer = 100 + Math.round(1100 * i / (count - 1));
     const minAnswer = Math.round(maxAnswer * 0.5);
     const [a, b] = generateFactors(minAnswer, maxAnswer);
     problems.push({ expr: a + ' * ' + b, done: false, history: [] });
@@ -42,6 +44,7 @@ function saveToStorage() {
     problems: problems.map(p => ({
       expr: p.expr,
       done: p.done,
+      custom: p.custom || false,
       savedSteps: p.savedSteps || null
     })),
     currentIndex
@@ -54,7 +57,7 @@ function loadFromStorage() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const state = JSON.parse(raw);
-    if (!state.problems || state.problems.length !== 12) return null;
+    if (!state.problems || !state.problems.length) return null;
     return state;
   } catch (e) {
     return null;
@@ -68,6 +71,7 @@ if (saved) {
   problems = saved.problems.map(p => ({
     expr: p.expr,
     done: p.done,
+    custom: p.custom || false,
     history: [],
     savedSteps: p.savedSteps || null
   }));
@@ -85,11 +89,22 @@ function renderProblemList() {
     item.className = 'problem-item' + (i === currentIndex ? ' active' : '');
     const label = document.createElement('span');
     label.textContent = p.expr;
-    const status = document.createElement('span');
-    status.className = 'status';
-    status.textContent = p.done ? '\u2764\uFE0F' : '';
+    const right = document.createElement('span');
+    right.className = 'status';
+    if (p.done) {
+      right.textContent = '\u2764\uFE0F';
+    } else if (p.custom) {
+      const del = document.createElement('button');
+      del.className = 'delete-custom';
+      del.textContent = '\u00d7';
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteCustomProblem(i);
+      });
+      right.appendChild(del);
+    }
     item.appendChild(label);
-    item.appendChild(status);
+    item.appendChild(right);
     item.addEventListener('click', () => selectProblem(i));
     problemListEl.appendChild(item);
   });
@@ -290,8 +305,16 @@ function addNewStep(prevExpr) {
 }
 
 function startFresh() {
+  // Keep custom problems, regenerate the 12 standard ones
+  const customProblems = problems.filter(p => p.custom);
   problems.length = 0;
   generateProblems(12).forEach(p => problems.push(p));
+  customProblems.forEach(p => {
+    p.done = false;
+    p.history = [];
+    p.savedSteps = null;
+    problems.push(p);
+  });
   currentIndex = -1;
   localStorage.removeItem(STORAGE_KEY);
   overlayEl.classList.remove('visible');
@@ -299,6 +322,42 @@ function startFresh() {
   errorEl.textContent = '';
   renderProblemList();
   selectProblem(0);
+}
+
+function addCustomProblem() {
+  const expr = customInputEl.value.trim();
+  if (!expr) return;
+  const evalResult = evaluate(expr);
+  if (!evalResult.ok) {
+    customInputEl.style.borderColor = '#d9534f';
+    return;
+  }
+  customInputEl.style.borderColor = '';
+  customInputEl.value = '';
+  problems.push({ expr: expr, done: false, custom: true, history: [] });
+  saveToStorage();
+  renderProblemList();
+  selectProblem(problems.length - 1);
+}
+
+function deleteCustomProblem(index) {
+  if (currentIndex === index) {
+    // Switch away before deleting
+    const newIndex = index > 0 ? index - 1 : (problems.length > 1 ? 1 : -1);
+    if (newIndex >= 0) {
+      selectProblem(newIndex);
+    } else {
+      currentIndex = -1;
+      stepsEl.innerHTML = '';
+    }
+  }
+  problems.splice(index, 1);
+  // Adjust currentIndex if needed
+  if (currentIndex >= problems.length) {
+    currentIndex = problems.length - 1;
+  }
+  saveToStorage();
+  renderProblemList();
 }
 
 function undo() {
@@ -318,6 +377,17 @@ function undo() {
 checkBtn.addEventListener('click', check);
 document.getElementById('undo').addEventListener('click', undo);
 document.getElementById('new-problems').addEventListener('click', startFresh);
+document.getElementById('reset-link').addEventListener('click', (e) => {
+  e.preventDefault();
+  startFresh();
+});
+addCustomBtn.addEventListener('click', addCustomProblem);
+customInputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.stopPropagation(); // Don't trigger check()
+    addCustomProblem();
+  }
+});
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
